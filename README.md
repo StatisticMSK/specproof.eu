@@ -20,8 +20,12 @@
 1. Поправить текст в `src/pages/…` (все три языка).
 2. `python build.py`
 3. Commit и push.
-4. cPanel → Git Version Control → репозиторий → Manage → Pull or Deploy → «Update from Remote»,
-   затем «Deploy HEAD Commit» (выполняет `.cpanel.yml`: копирует `public/` в `$HOME/public_html/`).
+4. Выкладка автоматическая: GitHub Actions (`.github/workflows/deploy.yml`) при push в `main`
+   с изменениями в `public/` копирует `public/` в `$HOME/public_html/` по SSH. Ход и итог — на
+   вкладке Actions репозитория; повторить вручную: Actions → Deploy → Run workflow.
+   Нужны секреты репозитория `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`.
+   Запасной путь: cPanel → Git Version Control → репозиторий → Manage → Pull or Deploy →
+   «Update from Remote», затем «Deploy HEAD Commit» (выполняет `.cpanel.yml`).
 
 Репозиторий на GitHub публичный: внутренние заметки, отчёты аудита и доступы сюда не класть.
 
