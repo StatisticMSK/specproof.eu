@@ -105,8 +105,11 @@ def render(page, site_lang, text_lang, prefix=''):
     labels = T['nav_ru'][site_lang] if text_lang == 'ru' else [t for _, t in T['nav'][site_lang]]
     nav = ''.join(f'<a class="nl" href="{"" if page == "index" else home}{h}">{t}</a>'
                   for (h, _), t in zip(T['nav'][site_lang], labels))
-    switch = ''.join(f'<a href="{link(page, l)}" hreflang="{l}" lang="{l}"{CUR if l == site_lang else ""}>{l.upper()}</a>'
-                     for l in PAGES[page])
+    # home and country pages are separate pages, not translations: countries are reached from the
+    # studies list on the home page, so only the legal pages get a language switch
+    switch = '' if page == 'index' else '<div class="langs">' + ''.join(
+        f'<a href="{link(page, l)}" hreflang="{l}" lang="{l}"{CUR if l == site_lang else ""}>{l.upper()}</a>'
+        for l in PAGES[page]) + '</div>'
     if text_lang == 'ru':
         head = '<meta name="robots" content="noindex">\n'
     else:
@@ -134,7 +137,7 @@ def render(page, site_lang, text_lang, prefix=''):
     </a>
     <nav class="links">
       {nav}
-      <div class="langs">{switch}</div>
+      {switch}
     </nav>
   </div>
 </header>
