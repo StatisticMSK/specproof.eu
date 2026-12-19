@@ -1,12 +1,20 @@
 """Builds the static site from src/ into public/.
 
 Structure: English in the root (general page + links to the country studies),
-one folder per market with its study in the local language (/si/, later /hr/, /at/, /de/).
-Legal notice and privacy exist in every site language.
+one folder per market with its study in the local language (/si/, /hr/, /at/, /it/).
+Legal notice and privacy exist in every site version.
 
 src/pages/*.html hold page bodies; every text exists per language as
-<span data-l="sl|en|ru">…</span>. The build keeps one language per output page.
-RU is only for internal proofreading: it goes to preview/ru/, never to public/.
+<span data-l="sl|hr|de|it|en|ru">…</span>. The build keeps one language per output page.
+
+Country figures not known yet are written as {{name}} placeholders. A site version whose
+pages still contain a placeholder is a draft: it is left out of public/ (pages, sitemap,
+hreflang, language switch and its card on the home page, which sits between
+<!-- study:<site> --> and <!-- /study -->) and is built only into preview/.
+
+preview/ is git-ignored and never deployed; serve it as a web root (python -m http.server -d preview):
+  preview/all/ — every site version in its own language, drafts included, placeholders highlighted
+  preview/ru/  — the same in Russian, for the owner's proofreading
 
 Run: python build.py
 """
@@ -19,51 +27,76 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 SITE = 'https://specproof.eu'
 
-# page id -> {lang: (path, source file)}; versions of one page are language alternates
-PAGES = {
-    'index':   {'en': ('', 'home'),                    'sl': ('si/', 'si')},
-    'legal':   {'en': ('legal-notice/', 'legal'),      'sl': ('si/legal-notice/', 'legal')},
-    'privacy': {'en': ('privacy/', 'privacy'),         'sl': ('si/privacy/', 'privacy')},
+# site version -> (text language, hreflang, folder)
+SITES = {
+    'en': ('en', 'en', ''),
+    'si': ('sl', 'sl', 'si/'),
+    'hr': ('hr', 'hr', 'hr/'),
+    'at': ('de', 'de-AT', 'at/'),
+    'it': ('it', 'it', 'it/'),
 }
-# placeholders in page sources -> page links
-LINKS = {'__STUDY_SI__': ('index', 'sl')}
+# page id -> (path inside the site folder, source file or {site: source file});
+# versions of one page are language alternates
+PAGES = {
+    'index':   ('', {'en': 'home', 'si': 'si', 'hr': 'hr', 'at': 'at', 'it': 'it'}),
+    'legal':   ('legal-notice/', 'legal'),
+    'privacy': ('privacy/', 'privacy'),
+}
 
 T = {
+    # home page of each site version
     'title': {
-        'index': {'en': 'SpecProof · product specification checks',
-                  'sl': 'SpecProof · tehnični podatki v slovenskih spletnih trgovinah',
-                  'ru': 'SpecProof · проверка характеристик товаров'},
-        'legal': {'en': 'Legal notice · SpecProof', 'sl': 'Pravno obvestilo · SpecProof',
-                  'ru': 'Правовая информация · SpecProof'},
-        'privacy': {'en': 'Privacy notice · SpecProof', 'sl': 'Varstvo osebnih podatkov · SpecProof',
-                    'ru': 'Защита персональных данных · SpecProof'},
+        'en': 'SpecProof · product specification checks',
+        'si': 'SpecProof · tehnični podatki v slovenskih spletnih trgovinah',
+        'hr': 'SpecProof · tehnički podaci u hrvatskim web trgovinama',
+        'at': 'SpecProof · technische Daten in österreichischen Onlineshops',
+        'it': 'SpecProof · dati tecnici nei negozi online italiani',
+        'ru': 'SpecProof · проверка характеристик товаров',
     },
     'desc': {
         'en': 'We check the specifications on web shop product pages against the EU EPREL database and official manufacturer data. Every error comes with evidence.',
         'sl': 'Tehnične podatke na straneh izdelkov spletnih trgovin preverjamo z bazo EPREL in uradnimi podatki proizvajalcev. Vsaka napaka z dokazom.',
+        'hr': 'Tehničke podatke na stranicama proizvoda web trgovina provjeravamo prema bazi EPREL i službenim podacima proizvođača. Svaka pogreška s dokazom.',
+        'de': 'Wir prüfen die technischen Angaben auf Produktseiten von Onlineshops anhand der EU-Datenbank EPREL und offizieller Herstellerdaten. Jeder Fehler mit Beleg.',
+        'it': 'Verifichiamo i dati tecnici delle pagine prodotto dei negozi online con la banca dati UE EPREL e i dati ufficiali dei produttori. Ogni errore con la prova.',
         'ru': 'Проверяем характеристики на страницах товаров интернет-магазинов по базе EPREL и официальным данным производителей. Каждая ошибка с доказательством.',
     },
-    # menu of the home page of each site language (anchors exist in that page)
+    # menu of the home page of each site version (anchors exist in that page)
     'nav': {
         'en': [('#studies', 'Studies'), ('#metoda', 'Method'), ('#storitve', 'Services'), ('#kontakt', 'Contact')],
-        'sl': [('#ugotovitve', 'Ugotovitve'), ('#metoda', 'Metoda'), ('#storitve', 'Storitve'), ('#kontakt', 'Kontakt')],
+        'si': [('#ugotovitve', 'Ugotovitve'), ('#metoda', 'Metoda'), ('#storitve', 'Storitve'), ('#kontakt', 'Kontakt')],
+        'hr': [('#ugotovitve', 'Nalazi'), ('#metoda', 'Metoda'), ('#storitve', 'Usluge'), ('#kontakt', 'Kontakt')],
+        'at': [('#ugotovitve', 'Ergebnisse'), ('#metoda', 'Methode'), ('#storitve', 'Leistungen'), ('#kontakt', 'Kontakt')],
+        'it': [('#ugotovitve', 'Risultati'), ('#metoda', 'Metodo'), ('#storitve', 'Servizi'), ('#kontakt', 'Contatti')],
     },
     'nav_ru': {
         'en': ['Исследования', 'Метод', 'Услуги', 'Контакт'],
-        'sl': ['Результаты', 'Метод', 'Услуги', 'Контакт'],
+        'country': ['Результаты', 'Метод', 'Услуги', 'Контакт'],
     },
-    'legal': {'en': 'Legal notice', 'sl': 'Pravno obvestilo', 'ru': 'Правовая информация'},
-    'privacy': {'en': 'Privacy', 'sl': 'Zasebnost', 'ru': 'Конфиденциальность'},
+    # by text language
+    'title_legal': {'en': 'Legal notice', 'sl': 'Pravno obvestilo', 'hr': 'Pravna obavijest', 'de': 'Impressum',
+                    'it': 'Note legali', 'ru': 'Правовая информация'},
+    'title_privacy': {'en': 'Privacy notice', 'sl': 'Varstvo osebnih podatkov', 'hr': 'Zaštita osobnih podataka',
+                      'de': 'Datenschutzerklärung', 'it': 'Informativa sulla privacy', 'ru': 'Защита персональных данных'},
+    'legal': {'en': 'Legal notice', 'sl': 'Pravno obvestilo', 'hr': 'Pravna obavijest', 'de': 'Impressum',
+              'it': 'Note legali', 'ru': 'Правовая информация'},
+    'privacy': {'en': 'Privacy', 'sl': 'Zasebnost', 'hr': 'Privatnost', 'de': 'Datenschutz',
+                'it': 'Privacy', 'ru': 'Конфиденциальность'},
     'footer': {
         'en': 'SpecProof is a service of LINARA d.o.o. We are not affiliated with the European Commission. EPREL is the EU\'s public database for product energy labelling.',
         'sl': 'SpecProof je storitev podjetja LINARA d.o.o. Nismo povezani z Evropsko komisijo. EPREL je javna zbirka podatkov EU o energijskem označevanju izdelkov.',
+        'hr': 'SpecProof je usluga tvrtke LINARA d.o.o. Nismo povezani s Europskom komisijom. EPREL je javna baza podataka EU-a o energetskom označivanju proizvoda.',
+        'de': 'SpecProof ist ein Dienst der LINARA d.o.o. Wir stehen in keiner Verbindung zur Europäischen Kommission. EPREL ist die öffentliche EU-Datenbank zur Energieverbrauchskennzeichnung von Produkten.',
+        'it': 'SpecProof è un servizio di LINARA d.o.o. Non siamo collegati alla Commissione europea. EPREL è la banca dati pubblica dell\'UE sull\'etichettatura energetica dei prodotti.',
         'ru': 'SpecProof — сервис компании LINARA d.o.o. Мы не связаны с Европейской комиссией. EPREL — публичная база данных ЕС по энергетической маркировке товаров.',
     },
-    'copied': {'en': 'Copied', 'sl': 'Kopirano', 'ru': 'Скопировано'},
+    'copied': {'en': 'Copied', 'sl': 'Kopirano', 'hr': 'Kopirano', 'de': 'Kopiert', 'it': 'Copiato', 'ru': 'Скопировано'},
 }
 
-OPEN = re.compile(r'<span data-l="(sl|en|ru)">')
+OPEN = re.compile(r'<span data-l="([a-z]{2})">')
 TAG = re.compile(r'<span\b[^>]*>|</span>')
+PH = re.compile(r'\{\{(\w+)\}\}')
+CARD = re.compile(r'[ \t]*<!-- study:(\w+) -->\n(.*?)[ \t]*<!-- /study -->\n', re.S)
 CUR = ' aria-current="true"'
 
 
@@ -88,42 +121,73 @@ def keep_lang(text, lang):
         pos = i
 
 
-def render(page, site_lang, text_lang, prefix=''):
-    """site_lang: which version of the page (en/sl); text_lang: language of the texts (ru for the preview)."""
-    path = prefix + PAGES[page][site_lang][0]
-    src = open(os.path.join(SRC, 'pages', PAGES[page][site_lang][1] + '.html'), encoding='utf-8').read()
-    body = keep_lang(src, text_lang)
+def source(page, site):
+    name = PAGES[page][1]
+    name = name[site] if isinstance(name, dict) else name
+    return open(os.path.join(SRC, 'pages', name + '.html'), encoding='utf-8').read()
 
-    def link(p, l):
-        return '/' + prefix + PAGES[p][l][0]
 
-    for key, (p, l) in LINKS.items():
-        body = body.replace(key, link(p, l))
-    body = body.replace('__LEGAL__', link('legal', site_lang))
+def missing(site):
+    """Placeholders still open in the site version's own pages and in its study cards on other pages
+    (empty list = ready to publish)."""
+    lang = SITES[site][0]
+    found = set()
+    for page in PAGES:
+        found.update(PH.findall(keep_lang(CARD.sub('', source(page, site)), lang)))
+        for other in SITES:
+            found.update(p for m in CARD.finditer(source(page, other)) if m.group(1) == site
+                         for p in PH.findall(m.group(2)))
+    return sorted(found)
+
+
+def path_of(page, site):
+    return SITES[site][2] + PAGES[page][0]
+
+
+def render(page, site, text_lang, sites, prefix=''):
+    """site: which version of the page; text_lang: language of the texts (ru for the preview);
+    sites: site versions included in this build (alternates, language switch, study cards)."""
+    lang, hreflang, _ = SITES[site]
+    path = prefix + path_of(page, site)
+    body = keep_lang(source(page, site), text_lang)
+    body = CARD.sub(lambda m: m.group(2) if m.group(1) in sites else '', body)
+
+    def link(p, s):
+        return '/' + prefix + path_of(p, s)
+
+    for s in sites:
+        body = body.replace(f'__STUDY_{s.upper()}__', link('index', s))
+    body = body.replace('__LEGAL__', link('legal', site))
+    if prefix:
+        body = PH.sub(r'<span class="todo">\1</span>', body)
+    elif PH.search(body):
+        raise ValueError(f'placeholder left in public page {path or "/"}: {PH.search(body).group(0)}')
     up = '../' * path.count('/')
-    home = link('index', site_lang)
-    labels = T['nav_ru'][site_lang] if text_lang == 'ru' else [t for _, t in T['nav'][site_lang]]
+    home = link('index', site)
+    labels = (T['nav_ru']['en' if site == 'en' else 'country'] if text_lang == 'ru'
+              else [t for _, t in T['nav'][site]])
     nav = ''.join(f'<a class="nl" href="{"" if page == "index" else home}{h}">{t}</a>'
-                  for (h, _), t in zip(T['nav'][site_lang], labels))
+                  for (h, _), t in zip(T['nav'][site], labels))
     # home and country pages are separate pages, not translations: countries are reached from the
     # studies list on the home page, so only the legal pages get a language switch
     switch = '' if page == 'index' else '<div class="langs">' + ''.join(
-        f'<a href="{link(page, l)}" hreflang="{l}" lang="{l}"{CUR if l == site_lang else ""}>{l.upper()}</a>'
-        for l in PAGES[page]) + '</div>'
-    if text_lang == 'ru':
+        f'<a href="{link(page, s)}" hreflang="{SITES[s][1]}" lang="{SITES[s][1]}"{CUR if s == site else ""}>'
+        f'{SITES[s][0].upper()}</a>' for s in sites) + '</div>'
+    if text_lang == 'ru' or prefix:
         head = '<meta name="robots" content="noindex">\n'
     else:
         head = f'<link rel="canonical" href="{SITE}/{path}">\n'
-        head += ''.join(f'<link rel="alternate" hreflang="{l}" href="{SITE}/{PAGES[page][l][0]}">\n' for l in PAGES[page])
-        head += f'<link rel="alternate" hreflang="x-default" href="{SITE}/{PAGES[page]["en"][0]}">\n'
-    title = T['title'][page]['ru' if text_lang == 'ru' else site_lang]
+        head += ''.join(f'<link rel="alternate" hreflang="{SITES[s][1]}" href="{SITE}/{path_of(page, s)}">\n' for s in sites)
+        head += f'<link rel="alternate" hreflang="x-default" href="{SITE}/{path_of(page, "en")}">\n'
+    t = 'ru' if text_lang == 'ru' else lang
+    title = T['title']['ru' if t == 'ru' else site] if page == 'index' else f'{T["title_" + page][t]} · SpecProof'
     return path, f'''<!doctype html>
-<html lang="{text_lang}">
+<html lang="{'ru' if t == 'ru' else hreflang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(title)}</title>
-<meta name="description" content="{html.escape(T['desc'][text_lang])}">
+<meta name="description" content="{html.escape(T['desc'][t])}">
 {head}<link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}assets/fonts.css">
 <link rel="stylesheet" href="{up}assets/site.css">
@@ -144,11 +208,11 @@ def render(page, site_lang, text_lang, prefix=''):
 {body}
 <footer>
   <div class="wrap">
-    <p>{T['footer'][text_lang]}</p>
-    <p><a href="{link('legal', site_lang)}">{T['legal'][text_lang]}</a> · <a href="{link('privacy', site_lang)}">{T['privacy'][text_lang]}</a></p>
+    <p>{T['footer'][t]}</p>
+    <p><a href="{link('legal', site)}">{T['legal'][t]}</a> · <a href="{link('privacy', site)}">{T['privacy'][t]}</a></p>
   </div>
 </footer>
-<script src="{up}assets/site.js" data-copied="{T['copied'][text_lang]}"></script>
+<script src="{up}assets/site.js" data-copied="{T['copied'][t]}"></script>
 </body>
 </html>
 '''
@@ -168,25 +232,34 @@ def fresh(base):
 
 
 def main():
+    drafts = {s: missing(s) for s in SITES}
+    live = [s for s in SITES if not drafts[s]]
+
     pub = os.path.join(ROOT, 'public')
     fresh(pub)
-    for page, versions in PAGES.items():
-        for lang in versions:
-            path, content = render(page, lang, lang)
+    for page in PAGES:
+        for site in live:
+            path, content = render(page, site, SITES[site][0], live)
             write(pub, path + 'index.html', content)
     for name in ('robots.txt', '.htaccess'):
         shutil.copy(os.path.join(SRC, name), os.path.join(pub, name))
-    urls = ''.join(f'  <url><loc>{SITE}/{v[0]}</loc></url>\n' for vs in PAGES.values() for v in vs.values())
+    urls = ''.join(f'  <url><loc>{SITE}/{path_of(p, s)}</loc></url>\n' for p in PAGES for s in live)
     write(pub, 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
 
-    # internal Russian preview for proofreading (git-ignored, never deployed): preview/ru/…
+    # internal preview (git-ignored, never deployed), every site version including drafts
     prev = os.path.join(ROOT, 'preview')
     fresh(prev)
-    for page, versions in PAGES.items():
-        for lang in versions:
-            path, content = render(page, lang, 'ru', prefix='ru/')
-            write(prev, path + 'index.html', content)
+    for page in PAGES:
+        for site in SITES:
+            for prefix, text_lang in (('all/', SITES[site][0]), ('ru/', 'ru')):
+                path, content = render(page, site, text_lang, list(SITES), prefix=prefix)
+                write(prev, path + 'index.html', content)
+
+    print('public/:', ', '.join('/' + SITES[s][2] for s in live))
+    for s in SITES:
+        if drafts[s]:
+            print(f'draft /{SITES[s][2]} (preview only), open: {", ".join(drafts[s])}')
     print('built public/ and preview/')
 
 
