@@ -1,0 +1,7 @@
+---
+# cPanel → Git Version Control → "Deploy HEAD Commit" copies the built site to the web root.
+# Replace CPANELUSER with the cPanel account name of specproof.eu before the first deploy.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/CPANELUSER/public_html/
+    - /bin/cp -R public/. $DEPLOYPATH
