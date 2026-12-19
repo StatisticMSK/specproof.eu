@@ -20,11 +20,13 @@
 1. Поправить текст в `src/pages/…` (все три языка).
 2. `python build.py`
 3. Commit и push.
-4. cPanel → Git Version Control → репозиторий → Pull, затем «Deploy HEAD Commit»
-   (выполняет `.cpanel.yml`: копирует `public/` в `public_html/`).
+4. cPanel → Git Version Control → репозиторий → Manage → Pull or Deploy → «Update from Remote»,
+   затем «Deploy HEAD Commit» (выполняет `.cpanel.yml`: копирует `public/` в `$HOME/public_html/`).
 
-Перед первой выкладкой: заменить `CPANELUSER` в `.cpanel.yml`, заполнить реквизиты и сроки
-хранения (`TODO`) в `src/pages/legal.html` и `src/pages/privacy.html`.
+Репозиторий на GitHub публичный: внутренние заметки, отчёты аудита и доступы сюда не класть.
+
+До рассылки: заполнить реквизиты и сроки хранения (`TODO`) в `src/pages/legal.html` и
+`src/pages/privacy.html`.
 
 ## Правила
 
