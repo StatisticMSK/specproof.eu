@@ -2,8 +2,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://specproof.eu/</loc></url>
   <url><loc>https://specproof.eu/si/</loc></url>
+  <url><loc>https://specproof.eu/hr/</loc></url>
   <url><loc>https://specproof.eu/legal-notice/</loc></url>
   <url><loc>https://specproof.eu/si/legal-notice/</loc></url>
+  <url><loc>https://specproof.eu/hr/legal-notice/</loc></url>
   <url><loc>https://specproof.eu/privacy/</loc></url>
   <url><loc>https://specproof.eu/si/privacy/</loc></url>
+  <url><loc>https://specproof.eu/hr/privacy/</loc></url>
 </urlset>
